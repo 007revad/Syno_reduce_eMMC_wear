@@ -1,0 +1,42 @@
+#!/bin/sh
+
+PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
+TARGET_DIR="/var/packages/$PKG_NAME/target"
+UI_DIR="$TARGET_DIR/ui"
+BIN_DIR="$TARGET_DIR/bin"
+VAR_DIR="/var/packages/${PKG_NAME}/etc"
+
+# Log function
+log_message() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$VAR_DIR/install.log" 2>/dev/null || echo "$1"
+}
+
+echo "" >> "$VAR_DIR/install.log"
+
+log_message "Post-installation starting for package: $PKG_NAME"
+
+# Remove spurious files injected by the package builder
+rm -f "$UI_DIR/Makefile"
+rm -f "$UI_DIR/ui"  # self-referencing symlink
+rm -f "$UI_DIR/texts/strings"  # strings file template
+log_message "Removed spurious package builder files"
+
+# Set execute permissions
+chmod +x "$UI_DIR/api.cgi" 2>/dev/null
+log_message "Set execute permissions for api.cgi"
+chmod +x "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
+log_message "Set execute permissions for fix_syslog_sampling.sh"
+
+# Package Center on SRM only shows screenshots that are in its cache
+if [ -r "$(dirname "$0")/srm-screenshots" ]; then
+    . "$(dirname "$0")/srm-screenshots"
+    srm_screenshots
+fi
+
+if [ -z "$ERRORS" ]; then
+    log_message "Post-installation completed successfully"
+else
+    log_message "Post-installation completed with warnings"
+fi
+echo >> "$VAR_DIR/install.log"
+exit 0
