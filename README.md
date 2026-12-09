@@ -7,22 +7,9 @@ Syno reduce eMCC wear
 [![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/007revad)
 <!--- [![committers.top badge](https://user-badge.committers.top/australia/007revad.svg)](https://user-badge.committers.top/australia/007revad) --->
 
-### Click "Watch > All Activity" in the new repo or you will only get emails for Issues or Discussions you are participating in and @mentions.
-
-### Enable "Settings > General > Sponsorship" in the new repo
-
-### Change TEMPLATE.sh in .github/workflows/build_n_release.yml to script's name
-If the repo has multiple files that need to be included in the zip file add them as well, e.g. <br>
-`zip "$zip_name" syno_hdd_db.sh syno_hdd_shutdown.sh syno_hdd_vendors.txt syno_hdd_db.conf`
-
-### If this new repo will have a workflow that creates spk packages remember to add the SYNC_REPO token
-**REQUIRED*** Add SYNC_TOKEN to this repo's Actions secrets before publishing a release.<br> 
-Settings --> Secrets and variables --> Actions --> New repository secret<br> 
-See github/Repositores/Sync_my-other-scripts_token. txt<br> <br>
-
 ### Description
 
-Description goes here
+Synology router package to reduce SRM writes to eMCC from 2.4 GB per day to 0.65 GB per day.
 
 ### Download the script
 
