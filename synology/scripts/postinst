@@ -14,6 +14,7 @@ log_message() {
 echo "" >> "$VAR_DIR/install.log"
 
 log_message "Post-installation starting for package: $PKG_NAME"
+log_message "Running postinst as: $(whoami) (uid=$(id -u))"
 
 # Remove spurious files injected by the package builder
 rm -f "$UI_DIR/Makefile"
@@ -26,6 +27,10 @@ chmod +x "$UI_DIR/api.cgi" 2>/dev/null
 log_message "Set execute permissions for api.cgi"
 chmod +x "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
 log_message "Set execute permissions for fix_syslog_sampling.sh"
+chmod +x "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
+log_message "Set execute permissions for fix_syslog_sampling.sh"
+chmod +x "$BIN_DIR/emmc_life.sh" 2>/dev/null
+log_message "Set execute permissions for emmc_life.sh"
 
 # Package Center on SRM only shows screenshots that are in its cache
 if [ -r "$(dirname "$0")/srm-screenshots" ]; then
