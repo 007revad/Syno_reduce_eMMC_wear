@@ -1,4 +1,4 @@
-Syno reduce eMCC wear
+## Syno reduce eMCC wear
 
 <a href="https://github.com/007revad/Syno_reduce_eMCC_wear/releases"><img src="https://img.shields.io/github/release/007revad/Syno_reduce_eMCC_wear.svg"></a>
 [![Github Releases](https://img.shields.io/github/downloads/007revad/Syno_reduce_eMCC_wear/total.svg)](https://github.com/007revad/Syno_reduce_eMCC_wear/releases)
