@@ -141,6 +141,28 @@ if [ "$any" = 0 ]; then
     exit 1
 fi
 
+# Writes since the last boot. The kernel's counters restart at every boot, so this
+# pairs them with the uptime. It is the only time base SRM gives us: the filesystem
+# dates on SRM are 1 Jan 1970 and nothing records the router's total time in service.
+up_file="${EMMC_UPTIME_FILE:-/proc/uptime}"
+up=$(cut -d' ' -f1 "$up_file" 2>/dev/null | cut -d. -f1)
+dev=""
+for b in "$sysdir"/block/*; do
+    [ -d "$b" ] && dev=$(basename "$b")
+done
+dev=${dev:-mmcblk0}
+stat_file="${EMMC_STAT_FILE:-/sys/block/$dev/stat}"
+if [ -r "$stat_file" ] && [ -n "$up" ] && [ "$up" -gt 0 ] 2>/dev/null; then
+    sectors=$(awk '{print $7}' "$stat_file")
+    echo
+    #date
+    awk -v s="$sectors" -v u="$up" -v d="$dev" 'BEGIN {
+        gb = s * 512 / 1000000000
+        days = u / 86400
+        printf "Since boot: up %.1f days, %.1f GB written to %s (%.2f GB/day average)\n", days, gb, d, gb / days
+    }'
+fi
+
 echo
 if [ "$worst" = 0 ]; then
     echo "eMMC life used: not reported by this chip"
