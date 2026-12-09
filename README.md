@@ -1,25 +1,25 @@
-## Syno reduce eMCC wear
+## Syno reduce eMMC wear
 
-<a href="https://github.com/007revad/Syno_reduce_eMCC_wear/releases"><img src="https://img.shields.io/github/release/007revad/Syno_reduce_eMCC_wear.svg"></a>
-[![Github Releases](https://img.shields.io/github/downloads/007revad/Syno_reduce_eMCC_wear/total.svg)](https://github.com/007revad/Syno_reduce_eMCC_wear/releases)
-![Badge](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2F007revad%2FSyno_reduce_eMCC_wear&label=Visitors&icon=github&color=%23198754&message=&style=flat&tz=Australia%2FSydney)
+<a href="https://github.com/007revad/Syno_reduce_eMMC_wear/releases"><img src="https://img.shields.io/github/release/007revad/Syno_reduce_eMMC_wear.svg"></a>
+[![Github Releases](https://img.shields.io/github/downloads/007revad/Syno_reduce_eMMC_wear/total.svg)](https://github.com/007revad/Syno_reduce_eMMC_wear/releases)
+![Badge](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2F007revad%2FSyno_reduce_eMMC_wear&label=Visitors&icon=github&color=%23198754&message=&style=flat&tz=Australia%2FSydney)
 [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/paypalme/007revad)
 [![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/007revad)
 <!--- [![committers.top badge](https://user-badge.committers.top/australia/007revad.svg)](https://user-badge.committers.top/australia/007revad) --->
 
 ### Description
 
-Synology router package to reduce SRM writes to eMCC from 2.4 GB per day to 0.65 GB per day.
+Synology router package to reduce SRM writes to eMMC from 2.4 GB per day to 0.65 GB per day.
 
 ### Download the script
 
-1. Download the latest version _Source code (zip)_ from https://github.com/007revad/Syno_reduce_eMCC_wear/releases
+1. Download the latest version _Source code (zip)_ from https://github.com/007revad/Syno_reduce_eMMC_wear/releases
 2. Save the download zip file to a folder on the Synology.
 3. Unzip the zip file.
 
 ### To run the script via task scheduler
 
-See [How to run from task scheduler](https://github.com/007revad/Syno_reduce_eMCC_wear/blob/main/how_to_run_from_scheduler.md)
+See [How to run from task scheduler](https://github.com/007revad/Syno_reduce_eMMC_wear/blob/main/how_to_run_from_scheduler.md)
 
 ### To run the script via SSH
 
