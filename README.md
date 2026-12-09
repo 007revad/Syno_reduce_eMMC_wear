@@ -11,19 +11,12 @@
 
 Synology router package to reduce SRM writes to eMMC from 2.4 GB per day to 0.65 GB per day.
 
+It also shows eMMC life used and data written since the last boot.
+
 ### How to install the package
 
-There are 2 ways to install the package:
-
-**Directly from Package Center**
-
-1. Add [007revad Synology Package Source](https://github.com/007revad/Synology_package_source) to package Center.
-2. Click on the Community section in Package Center and install the package.
-
-<p align="center"><kbd><img src="/images/pkg_center2.png"></kbd></p>
-
-**Or download the package and install it manually**
-1. Download the latest version .spk file from https://github.com/007revad/Syno_reduce_eMMC_wear/releases and save it to your Synology.
+**Download the package and install it manually**
+1. Download the latest version .spk file from https://github.com/007revad/Syno_reduce_eMMC_wear/releases and save it to somewhere your Synology router can browse to.
 2. In Package Center click on Manual Install.
 3. Browse to where you downloaded the .spk file.
 4. Select the .spk file and click Next.
@@ -31,9 +24,24 @@ There are 2 ways to install the package:
 ### Screenshots
 
 <!--- <p align="center">Description of image 1 goes here</p> --->
-<p align="center"><kbd><img src="/images/IMAGE_NAME.png"></kbd></p>
+<p align="center"><kbd><img src="/images/screenshot_1.png"></kbd></p>
 
 <br>
 
 <!--- <p align="center">Description of image 2 goes here</p> --->
-<p align="center"><kbd><img src="/images/IMAGE_NAME.png"></kbd></p>
+<p align="center"><kbd><img src="/images/screenshot_2.png"></kbd></p>
+
+<br>
+
+<!--- <p align="center">Description of image 2 goes here</p> --->
+<p align="center"><kbd><img src="/images/install.png"></kbd></p>
+
+<br>
+
+<!--- <p align="center">Description of image 2 goes here</p> --->
+<p align="center"><kbd><img src="/images/installed-2.png"></kbd></p>
+
+<br>
+
+<!--- <p align="center">Description of image 2 goes here</p> --->
+<p align="center"><kbd><img src="/images/installed.png"></kbd></p>
