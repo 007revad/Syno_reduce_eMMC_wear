@@ -1,8 +1,31 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
 
-PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
+PKG_NAME="eMMCfix"
 TARGET_DIR="/var/packages/${PKG_NAME}/target"
-BIN_DIR="${TARGET_DIR}/bin"
+VAR_DIR="/var/packages/${PKG_NAME}/etc"
+FIX="${TARGET_DIR}/bin/fix_syslog_sampling.sh"
 
+log_message() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$VAR_DIR/install.log" 2>/dev/null
+}
+
+# DSM runs preuninst as part of an upgrade too (SYNOPKG_PKG_STATUS=UPGRADE).
+# Leave the fix in place then: the upgraded package's start finds it already
+# applied, and the backup of the stock job file is kept in the package's etc
+# folder, which an upgrade keeps.
+if [ "${SYNOPKG_PKG_STATUS:-}" = "UPGRADE" ]; then
+    log_message "preuninst: upgrade in progress - syslog sampling fix left in place"
+    exit 0
+fi
+
+# Undo the change so uninstalling leaves SRM as it was. A failure here must
+# never block the uninstall itself.
+if [ -x "$FIX" ]; then
+    out=$("$FIX" restore 2>&1)
+    log_message "preuninst: fix_syslog_sampling.sh restore exit=$?: ${out}"
+else
+    log_message "preuninst: $FIX missing or not executable - nothing restored"
+fi
 
 exit 0

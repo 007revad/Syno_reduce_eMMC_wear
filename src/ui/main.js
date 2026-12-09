@@ -1,11 +1,11 @@
-Ext.namespace("SYNO.SDS.CPUTemp");
+Ext.namespace("SYNO.SDS.eMMCfix");
 
 // -----------------------------------------------------------------
 // App entry point
 // -----------------------------------------------------------------
-Ext.define("SYNO.SDS._ThirdParty.App.CPUTemp", {
+Ext.define("SYNO.SDS._ThirdParty.App.eMMCfix", {
     extend: "SYNO.SDS.AppInstance",
-    appWindowName: "SYNO.SDS.CPUTemp.MainWindow",
+    appWindowName: "SYNO.SDS.eMMCfix.MainWindow",
     constructor: function() {
         this.callParent(arguments);
     }
@@ -14,13 +14,12 @@ Ext.define("SYNO.SDS._ThirdParty.App.CPUTemp", {
 // -----------------------------------------------------------------
 // Shared API helper
 // -----------------------------------------------------------------
-SYNO.SDS.CPUTemp.API_PATH = "/webman/3rdparty/CPUTemp/api.cgi";
+SYNO.SDS.eMMCfix.API_PATH = "/webman/3rdparty/eMMCfix/api.cgi";
 
-SYNO.SDS.CPUTemp.apiCall = function(action, params, callback) {
+SYNO.SDS.eMMCfix.apiCall = function(action, callback) {
     Ext.Ajax.request({
-        url: SYNO.SDS.CPUTemp.API_PATH,
+        url: SYNO.SDS.eMMCfix.API_PATH + "?action=" + action + "&_ts=" + new Date().getTime(),
         method: "GET",
-        params: Ext.apply({ action: action, _ts: new Date().getTime() }, params || {}),
         success: function(response) {
             var resp;
             try {
@@ -37,26 +36,24 @@ SYNO.SDS.CPUTemp.apiCall = function(action, params, callback) {
 };
 
 // -----------------------------------------------------------------
-// Main window - runs the script, shows the log, and hosts the
-// Settings dialog as an in-window modal (not a second AppWindow -
-// see NOTES.md for why).
+// Main window: eMMC life and syslog sampling patch state
 // -----------------------------------------------------------------
-Ext.define("SYNO.SDS.CPUTemp.MainWindow", {
+Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
     extend: "SYNO.SDS.AppWindow",
 
     constructor: function(a) {
         this.appInstance = a.appInstance;
-        SYNO.SDS.CPUTemp.MainWindow.superclass.constructor.call(this, Ext.apply({
+        SYNO.SDS.eMMCfix.MainWindow.superclass.constructor.call(this, Ext.apply({
             layout: "fit",
             resizable: true,
-            cls: "syno-app-win cputemp-win",
+            cls: "syno-app-win emmcfix-win",
             maximizable: true,
             minimizable: true,
             showHelp: false,
-            width: 640,
-            height: 480,
-            minWidth: 640,
-            minHeight: 480,
+            width: 560,
+            height: 420,
+            minWidth: 480,
+            minHeight: 360,
             html: this.buildHtml(),
             listeners: {
                 afterrender: {
@@ -70,197 +67,90 @@ Ext.define("SYNO.SDS.CPUTemp.MainWindow", {
     buildHtml: function() {
         return [
             '<style>',
-            '  .cputemp-log { -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }',
-            '  .cputemp-body { display:flex; flex-direction:column; height:100%; padding:8px; box-sizing:border-box; position:relative; }',
-            '  .cputemp-toolbar { flex:0 0 auto; padding-bottom:8px; display:flex; align-items:center; gap:8px; }',
-            '  .cputemp-toolbar button { padding:5px 18px; cursor:pointer; border-radius:4px; font-size:13px; font-weight:bold; border:1px solid #ccc; background-color:#fff; color:#555; }',
-            '  .cputemp-toolbar button:hover { border:1px solid #aaa; background-color:#f0f0f0; }',
-            '  .cputemp-status { font-size:13px; color:#888; }',
-            '  .cputemp-log { flex:1 1 auto; margin:0; overflow:auto; background:#161eb5; color:#ddd; padding:8px; font-family:Verdana,Arial,sans-serif; font-size:12px; white-space:pre-wrap; border-radius:4px; }',
-            '  .cputemp-modal-backdrop { display:none; position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center; }',
-            '  .cputemp-modal-backdrop.open { display:flex; }',
-            '  .cputemp-modal { position:relative; background:#fff; color:#222; width:340px; padding:20px; border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,0.35); }',
-            '  .cputemp-modal-close { position:absolute; top:8px; right:10px; border:none; background:none; font-size:16px; cursor:pointer; color:#666; line-height:1; padding:4px; }',
-            '  .cputemp-modal-close:hover { color:#000; }',
-            '  .cputemp-row { margin-bottom:14px; }',
-            '  .cputemp-row label { display:inline-block; margin-bottom:4px; }',
-            '  .cputemp-settings-buttons { text-align:right; margin-top:6px; }',
-            '  .cputemp-settings-buttons button { padding:5px 18px; margin-left:8px; cursor:pointer; border-radius:4px; font-size:13px; font-weight:bold; }',
-            '  .cputemp-cancel { border:1px solid #ccc; background-color:#fff; color:#555; }',
-            '  .cputemp-cancel:hover { border:1px solid #aaa; background-color:#f0f0f0; }',
-            '  .cputemp-save { border:1px solid #1B8AED; background-color:#1B8AED; color:#fff; }',
-            '  .cputemp-save:hover { border:1px solid #057FEB; background-color:#057FEB; }',
-            '  .cputemp-settings-status { font-size:12px; color:#888; min-height:16px; }',
+            '  .emmcfix-body { display:flex; flex-direction:column; height:100%; padding:10px; box-sizing:border-box; font-size:13px; }',
+            '  .emmcfix-title { flex:0 0 auto; font-weight:bold; margin:0 0 4px 0; }',
+            '  .emmcfix-out { flex:1 1 auto; margin:0 0 10px 0; overflow:auto; background:#161eb5; color:#ddd; padding:8px; font-family:Verdana,Arial,sans-serif; font-size:12px; white-space:pre-wrap; border-radius:4px; -webkit-user-select:text; -moz-user-select:text; user-select:text; }',
+            '  .emmcfix-patch { flex:0 0 auto; display:flex; align-items:center; gap:8px; margin-bottom:6px; }',
+            '  .emmcfix-state { font-weight:bold; }',
+            '  .emmcfix-state.applied { color:#2e8b2e; }',
+            '  .emmcfix-state.stock { color:#666; }',
+            '  .emmcfix-state.unknown, .emmcfix-state.missing { color:#c00; }',
+            '  .emmcfix-toolbar { flex:0 0 auto; display:flex; align-items:center; gap:8px; margin-bottom:6px; }',
+            '  .emmcfix-toolbar button { padding:5px 18px; cursor:pointer; border-radius:4px; font-size:13px; font-weight:bold; border:1px solid #ccc; background-color:#fff; color:#555; }',
+            '  .emmcfix-toolbar button:hover:not(:disabled) { border:1px solid #aaa; background-color:#f0f0f0; }',
+            '  .emmcfix-toolbar button:disabled { opacity:0.5; cursor:default; }',
+            '  .emmcfix-reboot { flex:0 0 auto; display:none; font-weight:bold; color:#c60; margin-bottom:4px; }',
+            '  .emmcfix-msg { flex:0 0 auto; min-height:16px; font-size:12px; color:#888; }',
             '</style>',
-            '<div class="cputemp-body">',
-            '  <div class="cputemp-toolbar">',
-            '    <button type="button" class="cputemp-refresh">Refresh</button>',
-            '    <button type="button" class="cputemp-clear">Clear</button>',
-            '    <button type="button" class="cputemp-settings">Settings</button>',
-            '    <span class="cputemp-status"></span>',
+            '<div class="emmcfix-body">',
+            '  <div class="emmcfix-title">eMMC life</div>',
+            '  <pre class="emmcfix-out">Loading&hellip;</pre>',
+            '  <div class="emmcfix-patch">',
+            '    <span>Syslog sampling patch:</span>',
+            '    <span class="emmcfix-state">&hellip;</span>',
             '  </div>',
-            '  <pre class="cputemp-log">Loading&hellip;</pre>',
-            '  <div class="cputemp-modal-backdrop">',
-            '    <div class="cputemp-modal">',
-            '      <button type="button" class="cputemp-modal-close" aria-label="Close">\u00d7</button>',
-            '      <div class="cputemp-row">',
-            '        <label><input type="checkbox" class="cputemp-log-enabled"> Enable logging</label>',
-            '      </div>',
-            '      <div class="cputemp-row">',
-            '        <label>Days to keep in log:</label>',
-            '        <input type="number" min="1" max="365" class="cputemp-log-days" style="width:60px">',
-            '      </div>',
-            '      <div class="cputemp-row">',
-            '        <label>Log frequency:</label>',
-            '        <select class="cputemp-frequency">',
-            '          <option value="1">Every hour</option>',
-            '          <option value="2">Every 2 hours</option>',
-            '          <option value="3">Every 3 hours</option>',
-            '          <option value="4">Every 4 hours</option>',
-            '          <option value="5">Every 5 hours</option>',
-            '          <option value="6">Every 6 hours</option>',
-            '          <option value="7">Every 7 hours</option>',
-            '          <option value="8">Every 8 hours</option>',
-            '          <option value="9">Every 9 hours</option>',
-            '          <option value="10">Every 10 hours</option>',
-            '          <option value="11">Every 11 hours</option>',
-            '        </select>',
-            '      </div>',
-            '      <div class="cputemp-row cputemp-settings-status"></div>',
-            '      <div class="cputemp-row cputemp-settings-buttons">',
-            '        <button type="button" class="cputemp-cancel">Cancel</button>',
-            '        <button type="button" class="cputemp-save">Save</button>',
-            '      </div>',
-            '    </div>',
+            '  <div class="emmcfix-toolbar">',
+            '    <button type="button" class="emmcfix-refresh">Refresh</button>',
             '  </div>',
+            '  <div class="emmcfix-reboot">You need to reboot to apply the change</div>',
+            '  <div class="emmcfix-msg"></div>',
             '</div>'
         ].join("");
     },
 
     onAfterRender: function() {
         var el = this.body.dom;
-        this.logEl = el.querySelector(".cputemp-log");
-        this.statusEl = el.querySelector(".cputemp-status");
-        this.backdropEl = el.querySelector(".cputemp-modal-backdrop");
-        this.enabledEl = el.querySelector(".cputemp-log-enabled");
-        this.daysEl = el.querySelector(".cputemp-log-days");
-        this.freqEl = el.querySelector(".cputemp-frequency");
-        this.settingsStatusEl = el.querySelector(".cputemp-settings-status");
+        this.outEl = el.querySelector(".emmcfix-out");
+        this.stateEl = el.querySelector(".emmcfix-state");
+        this.refreshBtn = el.querySelector(".emmcfix-refresh");
+        this.rebootEl = el.querySelector(".emmcfix-reboot");
+        this.msgEl = el.querySelector(".emmcfix-msg");
 
-        Ext.fly(el.querySelector(".cputemp-refresh")).on("click", this.runAndLoad, this);
-        Ext.each(el.querySelectorAll(".cputemp-clear"), function(btn) {
-            Ext.fly(btn).on("click", this.clearLog, this);
-        }, this);
-        Ext.fly(el.querySelector(".cputemp-settings")).on("click", this.openSettings, this);
-        Ext.fly(el.querySelector(".cputemp-modal-close")).on("click", this.closeSettings, this);
-        Ext.fly(el.querySelector(".cputemp-cancel")).on("click", this.closeSettings, this);
-        Ext.fly(el.querySelector(".cputemp-save")).on("click", this.onSaveSettings, this);
-        // Click on the dimmed backdrop (but not the modal box itself) also cancels.
-        Ext.fly(this.backdropEl).on("click", function(ev) {
-            if (ev.getTarget() === this.backdropEl) { this.closeSettings(); }
-        }, this);
+        Ext.fly(this.refreshBtn).on("click", this.refresh, this);
 
         // DSM's desktop chrome suppresses the native right-click menu
-        // globally (likely a document-level listener, same instinct as
-        // the user-select:none override above). Stopping propagation
-        // here keeps it from reaching that handler, so Copy etc. shows
-        // up normally over our own content.
+        // globally. Stopping propagation here lets Copy show up over our content.
         Ext.fly(el).on("contextmenu", function(ev) { ev.stopPropagation(); });
 
-        this.runAndLoad();
+        this.refresh();
     },
 
-    setStatus: function(msg) {
-        if (this.statusEl) { this.statusEl.textContent = msg || ""; }
+    setBusy: function(busy, msg) {
+        this.msgEl.textContent = msg || "";
+        this.refreshBtn.disabled = busy;
     },
 
-    setSettingsStatus: function(msg) {
-        if (this.settingsStatusEl) { this.settingsStatusEl.textContent = msg || ""; }
-    },
-
-    // Runs syno_cpu_temp.sh (writes/updates the log if logging is on),
-    // then fetches the log contents to display.
-    runAndLoad: function() {
-        this.setStatus("Running\u2026");
-        SYNO.SDS.CPUTemp.apiCall("run", {}, (function(resp) {
-            if (!resp || !resp.success) {
-                this.setStatus((resp && resp.message) || "Failed to run script");
-                return;
-            }
-            this.loadLog();
-        }).createDelegate(this));
-    },
-
-    loadLog: function() {
-        SYNO.SDS.CPUTemp.apiCall("getlog", {}, (function(resp) {
-            this.setStatus("");
-            if (resp && resp.success) {
-                this.showLog(resp.result);
-            } else {
-                this.showLog((resp && resp.message) || "(no log available)");
-            }
-        }).createDelegate(this));
-    },
-
-    showLog: function(text) {
-        if (this.logEl) {
-            this.logEl.textContent = text || "(log is empty)";
-            this.logEl.scrollTop = this.logEl.scrollHeight;
+    showState: function(resp) {
+        var labels = {
+            applied: "Applied",
+            stock: "Not applied",
+            unknown: "Unknown (the job file is not the stock one)",
+            missing: "Job file not found"
+        };
+        var patch = resp.patch || "unknown";
+        this.stateEl.className = "emmcfix-state " + patch;
+        this.stateEl.textContent = labels[patch] || patch;
+        this.rebootEl.style.display = resp.reboot ? "block" : "none";
+        if (resp.emmc !== undefined) {
+            this.outEl.textContent = resp.emmc || "(no output)";
         }
     },
 
-    clearLog: function() {
-        this.setStatus("Clearing\u2026");
-        SYNO.SDS.CPUTemp.apiCall("clearlog", {}, (function(resp) {
+    refresh: function() {
+        this.setBusy(true, "Reading…");
+        SYNO.SDS.eMMCfix.apiCall("status", (function(resp) {
             if (resp && resp.success) {
-                this.runAndLoad();
+                this.showState(resp);
+                this.setBusy(false, "");
             } else {
-                this.setStatus((resp && resp.message) || "Failed to clear log");
-            }
-        }).createDelegate(this));
-    },
-
-    openSettings: function() {
-        this.setSettingsStatus("");
-        SYNO.SDS.CPUTemp.apiCall("getsettings", {}, (function(resp) {
-            if (resp && resp.success) {
-                this.enabledEl.checked = !!resp.log_enabled;
-                this.daysEl.value = resp.log_days || 7;
-                this.freqEl.value = resp.frequency || "1";
-            } else {
-                this.enabledEl.checked = false;
-                this.daysEl.value = "";
-                this.freqEl.selectedIndex = 0;
-                this.setSettingsStatus((resp && resp.message) || "Could not load settings");
-            }
-            Ext.fly(this.backdropEl).addClass("open");
-        }).createDelegate(this));
-    },
-
-    closeSettings: function() {
-        Ext.fly(this.backdropEl).removeClass("open");
-    },
-
-    onSaveSettings: function() {
-        this.setSettingsStatus("Saving\u2026");
-        SYNO.SDS.CPUTemp.apiCall("setsettings", {
-            log_enabled: this.enabledEl.checked ? "yes" : "no",
-            log_days: this.daysEl.value,
-            frequency: this.freqEl.value
-        }, (function(resp) {
-            if (resp && resp.success) {
-                this.setSettingsStatus("");
-                this.closeSettings();
-                this.loadLog();
-            } else {
-                this.setSettingsStatus((resp && resp.message) || "Failed to save settings");
+                this.outEl.textContent = (resp && resp.message) || "Failed to read the status";
+                this.setBusy(false, "");
             }
         }).createDelegate(this));
     },
 
     onClose: function() {
-        SYNO.SDS.CPUTemp.MainWindow.superclass.onClose.apply(this, arguments);
-        this.doClose();
+        SYNO.SDS.eMMCfix.MainWindow.superclass.onClose.apply(this, arguments);
         return true;
     }
 });

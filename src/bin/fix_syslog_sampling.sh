@@ -2,36 +2,88 @@
 # Stops SRM's syslog-ng-service-status-sampling job from rewriting
 # /etc/synosyslog/for_upgrading.conf every 10 seconds when nothing changed.
 #
-# Usage (as root):  fix_syslog_sampling.sh fix | restore
-#   fix      backs up the stock job file next to this script, then installs
-#            a version that only writes a value when it differs from the file
-#   restore  puts the backup back
-# The new job file is picked up the next time the router boots.
-# Do NOT stop/start the job with initctl: on one RT2600ac (SRM 1.3.2) that was
-# followed by an SRM sign-out and the loss of the user's desktop shortcuts.
-# The cause was not confirmed, but a reboot is the safe way to apply this.
+# Usage:  fix_syslog_sampling.sh fix | restore | status
+#   fix      (root) backs up the stock job file, then installs a version that
+#            only writes a value when it differs from the file
+#   restore  (root) puts the backup back
+#   status   prints key=value lines and changes nothing:
+#              patch=applied|stock|unknown|missing
+#              reboot=yes|no     yes if fix or restore changed the job file
+#                                and the job could not be restarted
 #
-# i.e. Do not do this: 
-# Then restart the job:  initctl stop syslog-ng-service-status-sampling
-#                        initctl start syslog-ng-service-status-sampling
+# After changing the job file the job is restarted with synoservicectl, which
+# was tested on an RT2600ac (SRM 1.3.2) and doesn't sign the user out of SRM.
+# Do NOT use initctl stop/start for this: on that router it was followed by an
+# SRM sign-out and the loss of the user's desktop shortcuts.
+# If the restart fails, reboot=yes is reported until the router is rebooted.
 
 JOB=/etc/init/syslog-ng-service-status-sampling.conf
 HERE=$(dirname "$0")
-BAK="$HERE/syslog-ng-service-status-sampling.conf.orig"
 
-[ "$(id -u)" = "0" ] || { echo "Run as root." >&2; exit 1; }
-[ -f "$JOB" ] || { echo "$JOB not found." >&2; exit 1; }
+# Keep the backup where a package upgrade (which replaces target/) can't delete it
+PKG_ETC=/var/packages/eMMCfix/etc
+if [ -d "$PKG_ETC" ]; then
+    BAK="$PKG_ETC/syslog-ng-service-status-sampling.conf.orig"
+else
+    BAK="$HERE/syslog-ng-service-status-sampling.conf.orig"
+fi
+
+# /tmp is cleared at boot, so this file exists only until the next reboot
+REBOOT_FLAG=/tmp/eMMCfix_reboot_needed
+
+JOB_NAME=syslog-ng-service-status-sampling
+PATH="$PATH:/usr/syno/sbin:/usr/syno/bin:/sbin:/bin"
+
+# Make the running job use the changed job file. If it can't be restarted,
+# leave the flag that tells the UI a reboot is needed.
+apply_change() {
+    if out=$(synoservicectl --restart "$JOB_NAME" 2>&1); then
+        rm -f "$REBOOT_FLAG"
+        echo "$out"
+    else
+        : > "$REBOOT_FLAG"
+        echo "Could not restart $JOB_NAME ($out). Reboot to apply the change."
+    fi
+}
+
+need_root() {
+    [ "$(id -u)" = "0" ] || { echo "Run as root." >&2; exit 1; }
+    [ -f "$JOB" ] || { echo "$JOB not found." >&2; exit 1; }
+}
+
+is_fixed() {
+    grep -q 'put localarchive_enable' "$JOB"
+}
+
+is_stock() {
+    grep -q 'for_upgrading.conf' "$JOB" && grep -q 'sleep 10' "$JOB"
+}
 
 case "$1" in
+status)
+    if [ ! -f "$JOB" ]; then
+        echo "patch=missing"
+    elif is_fixed; then
+        echo "patch=applied"
+    elif is_stock; then
+        echo "patch=stock"
+    else
+        echo "patch=unknown"
+    fi
+    if [ -f "$REBOOT_FLAG" ]; then echo "reboot=yes"; else echo "reboot=no"; fi
+    ;;
 fix)
-    if grep -q 'put localarchive_enable' "$JOB"; then
+    need_root
+    if is_fixed; then
         echo "Already fixed."; exit 0
     fi
     # Only touch the file we recognise
-    if ! grep -q 'for_upgrading.conf' "$JOB" || ! grep -q 'sleep 10' "$JOB"; then
+    if ! is_stock; then
         echo "$JOB is not the stock job; not changing it." >&2; exit 1
     fi
-    [ -f "$BAK" ] || cp -p "$JOB" "$BAK" || { echo "Backup failed." >&2; exit 1; }
+    # The job is the stock one here, so always refresh the backup. That keeps it
+    # matching the current SRM version after an SRM update restores the stock job.
+    cp -p "$JOB" "$BAK" || { echo "Backup failed." >&2; exit 1; }
     cat > "$JOB.new" <<'JOBEOF'
 author "System Application Team"
 description     "sampling service status of syslog-ng for upgrading to SRM 1.4"
@@ -82,12 +134,27 @@ script
 end script
 JOBEOF
     chmod --reference="$JOB" "$JOB.new" 2>/dev/null
-    mv "$JOB.new" "$JOB" && echo "Installed. Backup: $BAK"
+    if mv "$JOB.new" "$JOB"; then
+        echo "Installed. Backup: $BAK"
+        apply_change
+    else
+        rm -f "$JOB.new"
+        echo "Could not replace $JOB." >&2; exit 1
+    fi
     ;;
 restore)
+    need_root
+    if ! is_fixed; then
+        echo "Not fixed, nothing to restore."; exit 0
+    fi
     [ -f "$BAK" ] || { echo "No backup at $BAK" >&2; exit 1; }
-    cp -p "$BAK" "$JOB" && echo "Restored the stock job file."
+    if cp -p "$BAK" "$JOB"; then
+        echo "Restored the stock job file."
+        apply_change
+    else
+        echo "Could not restore $JOB." >&2; exit 1
+    fi
     ;;
 *)
-    echo "Usage: $0 fix | restore" >&2; exit 1 ;;
+    echo "Usage: $0 fix | restore | status" >&2; exit 1 ;;
 esac

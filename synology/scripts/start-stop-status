@@ -1,7 +1,26 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
+
+PKG_NAME="eMMCfix"
+TARGET_DIR="/var/packages/${PKG_NAME}/target"
+VAR_DIR="/var/packages/${PKG_NAME}/etc"
+FIX="${TARGET_DIR}/bin/fix_syslog_sampling.sh"
+
+log_message() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$VAR_DIR/install.log" 2>/dev/null
+}
 
 case "$1" in
     start)
+        # Does nothing if the fix is already applied. Never fail the package start
+        # because of the fix.
+        if [ -x "$FIX" ]; then
+            out=$("$FIX" fix 2>&1)
+            log_message "start: fix_syslog_sampling.sh fix exit=$?: ${out}"
+        else
+            log_message "start: $FIX missing or not executable"
+        fi
+
         if [ -r "$(dirname "$0")/srm-screenshots" ]; then
             . "$(dirname "$0")/srm-screenshots"
             srm_screenshots
@@ -9,6 +28,7 @@ case "$1" in
         exit 0
         ;;
     stop)
+        # Stopping the package leaves the fix in place. Only uninstalling undoes it.
         exit 0
         ;;
     status)

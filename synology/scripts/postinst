@@ -1,4 +1,5 @@
 #!/bin/sh
+# shebang needs to be sh as SRM does not have bash
 
 PKG_NAME=$(basename "$SYNOPKG_PKGDEST")
 TARGET_DIR="/var/packages/$PKG_NAME/target"
@@ -14,7 +15,7 @@ log_message() {
 echo "" >> "$VAR_DIR/install.log"
 
 log_message "Post-installation starting for package: $PKG_NAME"
-log_message "Running postinst as: $(whoami) (uid=$(id -u))"
+log_message "Running postinst as: $(id -un) (uid=$(id -u))"
 
 # Remove spurious files injected by the package builder
 rm -f "$UI_DIR/Makefile"
@@ -22,15 +23,23 @@ rm -f "$UI_DIR/ui"  # self-referencing symlink
 rm -f "$UI_DIR/texts/strings"  # strings file template
 log_message "Removed spurious package builder files"
 
-# Set execute permissions
-chmod +x "$UI_DIR/api.cgi" 2>/dev/null
-log_message "Set execute permissions for api.cgi"
-chmod +x "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
-log_message "Set execute permissions for fix_syslog_sampling.sh"
-chmod +x "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
-log_message "Set execute permissions for fix_syslog_sampling.sh"
-chmod +x "$BIN_DIR/emmc_life.sh" 2>/dev/null
-log_message "Set execute permissions for emmc_life.sh"
+# The CGI and scripts get run as root, so nothing else may be able to change them
+chmod 555 "$UI_DIR/api.cgi" 2>/dev/null
+log_message "Set permissions for api.cgi"
+chmod 555 "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
+log_message "Set permissions for fix_syslog_sampling.sh"
+chmod 555 "$BIN_DIR/emmc_life.sh" 2>/dev/null
+log_message "Set permissions for emmc_life.sh"
+
+# api.cgi may not run as root, and still needs to be able to log
+touch "$VAR_DIR/api.log" 2>/dev/null
+chmod 666 "$VAR_DIR/api.log" 2>/dev/null
+log_message "Created api.log"
+
+# Apply the syslog sampling fix. The package's start does it too, so it is
+# also re-applied if an SRM update puts the stock job file back.
+out=$("$BIN_DIR/fix_syslog_sampling.sh" fix 2>&1)
+log_message "fix_syslog_sampling.sh fix exit=$?: ${out}"
 
 # Package Center on SRM only shows screenshots that are in its cache
 if [ -r "$(dirname "$0")/srm-screenshots" ]; then
