@@ -16,6 +16,10 @@ Ext.define("SYNO.SDS._ThirdParty.App.eMMCfix", {
 // -----------------------------------------------------------------
 SYNO.SDS.eMMCfix.API_PATH = "/webman/3rdparty/eMMCfix/api.cgi";
 
+// DEBUG: set to true to always show the "life exceeded" note, to check the
+// layout and window height. Set back to false (or delete) when done.
+SYNO.SDS.eMMCfix.DEBUG_SHOW_NOTE = true;
+
 SYNO.SDS.eMMCfix.apiCall = function(action, callback) {
     Ext.Ajax.request({
         url: SYNO.SDS.eMMCfix.API_PATH + "?action=" + action + "&_ts=" + new Date().getTime(),
@@ -51,9 +55,9 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             minimizable: true,
             showHelp: false,
             width: 560,
-            height: 360,
+            height: 390,
             minWidth: 560,
-            minHeight: 360,
+            minHeight: 390,
             html: this.buildHtml(),
             listeners: {
                 afterrender: {
@@ -160,7 +164,7 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
         this.rebootEl.style.display = resp.reboot ? "block" : "none";
         if (resp.emmc !== undefined) {
             this.outEl.textContent = resp.emmc || "(no output)";
-            this.noteEl.style.display = /life exceeded/.test(resp.emmc || "") ? "block" : "none";
+            this.noteEl.style.display = (SYNO.SDS.eMMCfix.DEBUG_SHOW_NOTE || /life exceeded/.test(resp.emmc || "")) ? "block" : "none";
         }
     },
 
