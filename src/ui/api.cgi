@@ -4,6 +4,7 @@
 # Reduce eMMC wear package - API CGI
 #
 #   GET  ?action=status    eMMC life, patch state, reboot needed
+#   GET  ?action=getlog    last lines of used.log (written by emmc_life.sh)
 # The patch is applied by postinst and removed by preuninst, not from here.
 #----------------------------------------------------------
 
@@ -38,6 +39,7 @@ json_escape() {
 # as a command or put in the JSON.
 case "&${QUERY_STRING}&" in
     *"&action=status&"*)  ACTION="status" ;;
+    *"&action=getlog&"*)  ACTION="getlog" ;;
     *)                    ACTION="" ;;
 esac
 
@@ -74,6 +76,12 @@ status)
     out=$(run_root "$EMMC" 2>&1)
     log "emmc_life.sh exit=$?"
     json_reply true "" "$out"
+    ;;
+
+getlog)
+    # used.log is written by root but is world-readable, so no root needed
+    out=$(tail -n 500 "${PKG_ROOT}/etc/used.log" 2>/dev/null)
+    printf '{"success":true,"log":"%s"}\n' "$(printf '%s' "$out" | json_escape)"
     ;;
 
 *)

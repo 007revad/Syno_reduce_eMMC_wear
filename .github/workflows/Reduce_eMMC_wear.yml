@@ -86,7 +86,7 @@ jobs:
           ls -l ./dist
           rm -f ./dist/*_debug.spk
           spk=$(ls ./dist/*.spk | head -n1)
-          srm="./dist/${SPK_PREFIX}-noarch-${{ steps.get_latest_tag.outputs.new_tag }}-SRM-1.3.x.spk"
+          srm="./dist/${SPK_PREFIX}-SRM-1.3-${{ steps.get_latest_tag.outputs.new_tag }}.spk"
           bash .github/scripts/make-srm-spk.sh "$spk" "$srm"
           rm -f "$spk"
           ls -l ./dist
@@ -95,7 +95,7 @@ jobs:
         if: steps.check_assets.outputs.spk_count == '0'
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ env.SPK_PREFIX }}-SRM-1.3.x
+          name: ${{ env.SPK_PREFIX }}-SRM-1.3-${{ steps.get_latest_tag.outputs.new_tag }}
           path: ./dist/*.spk
 
       - name: Release

@@ -51,8 +51,8 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             minimizable: true,
             showHelp: false,
             width: 560,
-            height: 420,
-            minWidth: 480,
+            height: 360,
+            minWidth: 560,
             minHeight: 360,
             html: this.buildHtml(),
             listeners: {
@@ -75,11 +75,19 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             '  .emmcfix-state.applied { color:#2e8b2e; }',
             '  .emmcfix-state.stock { color:#666; }',
             '  .emmcfix-state.unknown, .emmcfix-state.missing { color:#c00; }',
-            '  .emmcfix-toolbar { flex:0 0 auto; display:flex; align-items:center; gap:8px; margin-bottom:6px; }',
+            '  .emmcfix-toolbar { flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-bottom:6px; }',
             '  .emmcfix-toolbar button { padding:5px 18px; cursor:pointer; border-radius:4px; font-size:13px; font-weight:bold; border:1px solid #ccc; background-color:#fff; color:#555; }',
             '  .emmcfix-toolbar button:hover:not(:disabled) { border:1px solid #aaa; background-color:#f0f0f0; }',
             '  .emmcfix-toolbar button:disabled { opacity:0.5; cursor:default; }',
             '  .emmcfix-reboot { flex:0 0 auto; display:none; font-weight:bold; color:#c60; margin-bottom:4px; }',
+            '  .emmcfix-modal-backdrop { display:none; position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center; }',
+            '  .emmcfix-modal-backdrop.open { display:flex; }',
+            '  .emmcfix-modal { position:relative; display:flex; flex-direction:column; background:#fff; color:#222; width:92%; height:85%; padding:14px; box-sizing:border-box; border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,0.35); }',
+            '  .emmcfix-modal-title { flex:0 0 auto; font-weight:bold; margin-bottom:8px; }',
+            '  .emmcfix-log { flex:1 1 auto; margin:0 0 10px 0; overflow:auto; background:#161eb5; color:#ddd; padding:8px; font-family:Verdana,Arial,sans-serif; font-size:12px; white-space:pre-wrap; border-radius:4px; -webkit-user-select:text; -moz-user-select:text; user-select:text; }',
+            '  .emmcfix-modal-buttons { flex:0 0 auto; text-align:right; }',
+            '  .emmcfix-modal-buttons button { padding:5px 18px; cursor:pointer; border-radius:4px; font-size:13px; font-weight:bold; border:1px solid #ccc; background-color:#fff; color:#555; }',
+            '  .emmcfix-modal-buttons button:hover { border:1px solid #aaa; background-color:#f0f0f0; }',
             '  .emmcfix-msg { flex:0 0 auto; min-height:16px; font-size:12px; color:#888; }',
             '</style>',
             '<div class="emmcfix-body">',
@@ -91,9 +99,17 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             '  </div>',
             '  <div class="emmcfix-toolbar">',
             '    <button type="button" class="emmcfix-refresh">Refresh</button>',
+            '    <button type="button" class="emmcfix-viewlog">View Log</button>',
             '  </div>',
             '  <div class="emmcfix-reboot">You need to reboot to apply the change</div>',
             '  <div class="emmcfix-msg"></div>',
+            '  <div class="emmcfix-modal-backdrop">',
+            '    <div class="emmcfix-modal">',
+            '      <div class="emmcfix-modal-title">eMMC life log</div>',
+            '      <pre class="emmcfix-log"></pre>',
+            '      <div class="emmcfix-modal-buttons"><button type="button" class="emmcfix-close">Close</button></div>',
+            '    </div>',
+            '  </div>',
             '</div>'
         ].join("");
     },
@@ -105,8 +121,16 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
         this.refreshBtn = el.querySelector(".emmcfix-refresh");
         this.rebootEl = el.querySelector(".emmcfix-reboot");
         this.msgEl = el.querySelector(".emmcfix-msg");
+        this.backdropEl = el.querySelector(".emmcfix-modal-backdrop");
+        this.logEl = el.querySelector(".emmcfix-log");
 
         Ext.fly(this.refreshBtn).on("click", this.refresh, this);
+        Ext.fly(el.querySelector(".emmcfix-viewlog")).on("click", this.openLog, this);
+        Ext.fly(el.querySelector(".emmcfix-close")).on("click", this.closeLog, this);
+        // Click on the dimmed backdrop (but not the modal box itself) also closes it.
+        Ext.fly(this.backdropEl).on("click", function(ev) {
+            if (ev.getTarget() === this.backdropEl) { this.closeLog(); }
+        }, this);
 
         // DSM's desktop chrome suppresses the native right-click menu
         // globally. Stopping propagation here lets Copy show up over our content.
@@ -147,6 +171,23 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
                 this.setBusy(false, "");
             }
         }).createDelegate(this));
+    },
+
+    openLog: function() {
+        this.logEl.textContent = "Loading\u2026";
+        Ext.fly(this.backdropEl).addClass("open");
+        SYNO.SDS.eMMCfix.apiCall("getlog", (function(resp) {
+            if (resp && resp.success) {
+                this.logEl.textContent = resp.log || "(log is empty)";
+                this.logEl.scrollTop = this.logEl.scrollHeight;
+            } else {
+                this.logEl.textContent = (resp && resp.message) || "Could not read the log";
+            }
+        }).createDelegate(this));
+    },
+
+    closeLog: function() {
+        Ext.fly(this.backdropEl).removeClass("open");
     },
 
     onClose: function() {

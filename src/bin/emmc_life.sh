@@ -14,6 +14,11 @@
 DEBUGFS=/sys/kernel/debug
 mounted_here=0
 
+LOG_FILE="/var/packages/eMMCfix/etc/used.log"
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$LOG_FILE" 2>/dev/null
+}
+
 cleanup() {
     if [ "$mounted_here" = 1 ]; then
         umount "$DEBUGFS" 2>/dev/null
@@ -143,4 +148,5 @@ if [ "$worst" = 0 ]; then
 fi
 summary=$(life_text "$worst")
 echo "eMMC life used: ${summary% used}"
+log "eMMC life used: ${summary% used}"
 exit 0
