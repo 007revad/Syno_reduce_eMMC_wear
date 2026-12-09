@@ -70,6 +70,7 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             '  .emmcfix-body { display:flex; flex-direction:column; height:100%; padding:10px; box-sizing:border-box; font-size:13px; }',
             '  .emmcfix-title { flex:0 0 auto; font-weight:bold; margin:0 0 4px 0; }',
             '  .emmcfix-out { flex:1 1 auto; margin:0 0 10px 0; overflow:auto; background:#161eb5; color:#ddd; padding:8px; font-family:Verdana,Arial,sans-serif; font-size:12px; white-space:pre-wrap; border-radius:4px; -webkit-user-select:text; -moz-user-select:text; user-select:text; }',
+            '  .emmcfix-note { flex:0 0 auto; display:none; margin:0 0 10px 0; padding:6px 8px; font-size:12px; color:#555; background:#f4f4f4; border-left:3px solid #c60; border-radius:2px; }',
             '  .emmcfix-patch { flex:0 0 auto; display:flex; align-items:center; gap:8px; margin-bottom:6px; }',
             '  .emmcfix-state { font-weight:bold; }',
             '  .emmcfix-state.applied { color:#2e8b2e; }',
@@ -93,6 +94,7 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
             '<div class="emmcfix-body">',
             '  <div class="emmcfix-title">eMMC life</div>',
             '  <pre class="emmcfix-out">Loading&hellip;</pre>',
+            '  <div class="emmcfix-note">Life time 11 means the chip has used more than its rated write cycles (the rating is conservative). Pre-EOL info is the value that signals imminent failure: 1 is normal, 2 is a warning, 3 is urgent. Back up your SRM configuration.</div>',
             '  <div class="emmcfix-patch">',
             '    <span>Syslog sampling patch:</span>',
             '    <span class="emmcfix-state">&hellip;</span>',
@@ -121,6 +123,7 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
         this.refreshBtn = el.querySelector(".emmcfix-refresh");
         this.rebootEl = el.querySelector(".emmcfix-reboot");
         this.msgEl = el.querySelector(".emmcfix-msg");
+        this.noteEl = el.querySelector(".emmcfix-note");
         this.backdropEl = el.querySelector(".emmcfix-modal-backdrop");
         this.logEl = el.querySelector(".emmcfix-log");
 
@@ -157,6 +160,7 @@ Ext.define("SYNO.SDS.eMMCfix.MainWindow", {
         this.rebootEl.style.display = resp.reboot ? "block" : "none";
         if (resp.emmc !== undefined) {
             this.outEl.textContent = resp.emmc || "(no output)";
+            this.noteEl.style.display = /life exceeded/.test(resp.emmc || "") ? "block" : "none";
         }
     },
 

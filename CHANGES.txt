@@ -1,2 +1,6 @@
+v1.0.1
+- Added a note explaining what Life time 11 and Pre-EOL 1, 2 and 3 mean.
+- Added "up N days, N GB written, N GB/day avg" to log so you can see the reduction in average daily writes.
+
 v1.0.0
 - First release.

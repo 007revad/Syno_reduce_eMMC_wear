@@ -152,15 +152,24 @@ for b in "$sysdir"/block/*; do
 done
 dev=${dev:-mmcblk0}
 stat_file="${EMMC_STAT_FILE:-/sys/block/$dev/stat}"
+since=""
+short=""
 if [ -r "$stat_file" ] && [ -n "$up" ] && [ "$up" -gt 0 ] 2>/dev/null; then
     sectors=$(awk '{print $7}' "$stat_file")
     echo
     #date
-    awk -v s="$sectors" -v u="$up" -v d="$dev" 'BEGIN {
+    since=$(awk -v s="$sectors" -v u="$up" -v d="$dev" 'BEGIN {
         gb = s * 512 / 1000000000
         days = u / 86400
-        printf "Since boot: up %.1f days, %.1f GB written to %s (%.2f GB/day average)\n", days, gb, d, gb / days
-    }'
+        printf "Since boot: up %.1f days, %.1f GB written to %s (%.2f GB/day average)", days, gb, d, gb / days
+    }')
+    echo "$since"
+    # Shorter version for the log, so a line fits in the UI's View Log window
+    short=$(awk -v s="$sectors" -v u="$up" 'BEGIN {
+        gb = s * 512 / 1000000000
+        days = u / 86400
+        printf "up %.1f days, %.1f GB written, %.2f GB/day avg", days, gb, gb / days
+    }')
 fi
 
 echo
@@ -170,5 +179,9 @@ if [ "$worst" = 0 ]; then
 fi
 summary=$(life_text "$worst")
 echo "eMMC life used: ${summary% used}"
+# The writes since boot go in the log too, so the GB/day can be compared over time
 log "eMMC life used: ${summary% used}"
+if [ -n "$short" ]; then
+    log "$short"
+fi
 exit 0
