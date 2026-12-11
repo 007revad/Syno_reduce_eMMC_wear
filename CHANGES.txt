@@ -1,3 +1,6 @@
+v1.0.2
+- Bug fix for SRM's Package Center not showing the package's icons and screenshots after a reboot.
+
 v1.0.1
 - Added a note explaining what Life time 11 and Pre-EOL 1, 2 and 3 mean.
 - Added "up N days, N GB written, N GB/day avg" to log so you can see the reduction in average daily writes.

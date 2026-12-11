@@ -1,7 +1,7 @@
 {
   "package": "eMMCfix",
   "name": "eMMCfix",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Synology router package to reduce SRM writes to eMMC from 2.4 GB per day to 0.65 GB per day",
   "target": "./src",
   "install_type": "package",

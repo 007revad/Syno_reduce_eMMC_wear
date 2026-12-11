@@ -23,11 +23,16 @@ case "$1" in
 
         if [ -r "$(dirname "$0")/srm-screenshots" ]; then
             . "$(dirname "$0")/srm-screenshots"
-            srm_screenshots
+            # Waits for Package Center to make /tmp/pkglist.tmp (never makes it itself)
+            srm_screenshots_when_ready
         fi
         exit 0
         ;;
     stop)
+        if [ -r "$(dirname "$0")/srm-screenshots" ]; then
+            . "$(dirname "$0")/srm-screenshots"
+            srm_screenshots_stop
+        fi
         # Stopping the package leaves the fix in place. Only uninstalling undoes it.
         exit 0
         ;;
