@@ -3,14 +3,16 @@
 # satellite.sh - eMMC fix for SRM mesh satellites. Run as root on the main router.
 #
 # Usage:  satellite.sh list
-#         satellite.sh status|life|fix|restore <serial>
-#         satellite.sh restore all
+#         satellite.sh {status|life} <serial>
+#         satellite.sh {fix|restore} <serial|all>"
+#         satellite.sh watch
 #
 # list     one line per satellite: serial <tab> model <tab> SRM version <tab> name
 # status   patch=applied|stock|unknown|missing|unreachable  and  reboot=yes|no
 # life     emmc_life.sh output, and appends to used_<serial>.log
 # fix      patches the satellite's syslog sampling job
 # restore  puts the stock job back
+# watch    fix all, retried each minute while any satellite can't be patched
 
 PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin"
 MESH=/usr/syno/etc/mesh/mesh.conf
@@ -62,6 +64,7 @@ remote() {
     strict=no
     [ -s "$hosts" ] && strict=yes
     ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=5 \
+        -o ServerAliveInterval=5 -o ServerAliveCountMax=3 \
         -o UserKnownHostsFile="$hosts" -o StrictHostKeyChecking=$strict \
         "root@${addr}%lbr0" "$@"
 }
@@ -107,17 +110,31 @@ life)
     [ -z "$lines" ] || printf '%s\n' "$lines" >> "$ETC/used_${serial}.log"
     ;;
 fix|restore)
-    if [ "$action" = restore ] && [ "$serial" = all ]; then
+    if [ "$serial" = all ]; then
         failed=0
         for serial in $(satellites | cut -f1); do
-            ( find_satellite "$serial"; change restore ) || failed=1
+            ( find_satellite "$serial"; change "$action" ) || failed=1
         done
         exit $failed
     fi
     find_satellite "$serial"
     change "$action"
     ;;
+watch)
+    # A signal is acted on once the current patch attempt has finished
+    trap 'exit 0' TERM INT
+    tries=0
+    while [ "$tries" -lt 15 ]; do
+        out=$(sh "$0" fix all 2>&1) && failed=0 || failed=1
+        [ -z "$out" ] || printf '%s\n' "$out" | sed "s/^/[$(date '+%Y-%m-%d %H:%M:%S')] /" >> "$ETC/satellite.log"
+        [ "$failed" = 1 ] || exit 0
+        tries=$((tries + 1))
+        # wait can be interrupted by a signal, a foreground sleep can't
+        sleep 60 &
+        wait $!
+    done
+    ;;
 *)
-    die "Usage: $0 list | status|life|fix|restore <serial> | restore all"
+    die "Usage: $0 list | watch | {status|life} <serial> | {fix|restore} <serial|all>"
     ;;
 esac

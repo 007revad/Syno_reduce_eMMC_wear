@@ -7,6 +7,8 @@ VAR_DIR="/var/packages/${PKG_NAME}/etc"
 FIX="${TARGET_DIR}/bin/fix_syslog_sampling.sh"
 SOURCE="${TARGET_DIR}/bin/srm_package_source.sh"
 PID_FILE="/tmp/${PKG_NAME}_source_daemon.pid"
+SAT="${TARGET_DIR}/bin/satellite.sh"
+SAT_PID_FILE="/tmp/${PKG_NAME}_satellite_watch.pid"
 
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$VAR_DIR/install.log" 2>/dev/null
@@ -31,6 +33,34 @@ stop_daemon() {
     rm -f "$PID_FILE"
 }
 
+# True if the pid in SAT_PID_FILE is still patching satellites
+watch_running() {
+    [ -f "$SAT_PID_FILE" ] || return 1
+    sat_pid=$(cat "$SAT_PID_FILE")
+    [ -n "$sat_pid" ] && grep -q satellite "/proc/$sat_pid/cmdline" 2>/dev/null
+}
+
+# In the background, as satellites may still be booting
+start_watch() {
+    [ -x "$SAT" ] || return 0
+    watch_running && return 0
+    "$SAT" watch </dev/null >/dev/null 2>&1 &
+    echo $! > "$SAT_PID_FILE"
+}
+
+# Wait for it to exit, so it can't patch a satellite after preuninst restores it
+stop_watch() {
+    if watch_running; then
+        kill "$sat_pid" 2>/dev/null
+        i=0
+        while watch_running && [ "$i" -lt 60 ]; do
+            sleep 1
+            i=$((i + 1))
+        done
+    fi
+    rm -f "$SAT_PID_FILE"
+}
+
 case "$1" in
     start)
         # Does nothing if the fix is already applied. Never fail the package start
@@ -50,10 +80,14 @@ case "$1" in
 
         # Keeps the package source, icons and screenshots in place
         start_daemon
+
+        # Patch any mesh satellites
+        start_watch
         exit 0
         ;;
     stop)
         stop_daemon
+        stop_watch
         if [ -r "$(dirname "$0")/srm-screenshots" ]; then
             . "$(dirname "$0")/srm-screenshots"
             srm_screenshots_stop

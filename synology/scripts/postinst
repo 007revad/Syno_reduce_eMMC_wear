@@ -43,6 +43,12 @@ log_message "Created api.log"
 out=$("$BIN_DIR/fix_syslog_sampling.sh" fix 2>&1)
 log_message "fix_syslog_sampling.sh fix exit=$?: ${out}"
 
+# And any mesh satellites. The package's start retries ones that can't be reached.
+if [ -x "$BIN_DIR/satellite.sh" ]; then
+    out=$("$BIN_DIR/satellite.sh" fix all 2>&1)
+    log_message "satellite.sh fix all exit=$?: ${out}"
+fi
+
 # Package Center on SRM only shows screenshots that are in its cache
 SRC="$BIN_DIR/srm_package_source.sh"
 chmod 555 "$SRC" 2>/dev/null
