@@ -9,7 +9,7 @@
 
 ### Description
 
-Synology router package to reduce SRM writes to eMMC from 2.4 GB per day to 0.65 GB per day.
+Synology router package to reduce SRM writes to eMMC from 2.4 GB per day to 0.65 GB per day which extends the life of the router.
 
 It also shows eMMC life used and data written since the last boot.
 

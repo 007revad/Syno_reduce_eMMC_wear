@@ -15,7 +15,7 @@ set -euo pipefail
 in="$1"
 out="$2"
 # SRM has no bash, so these must all start with #!/bin/sh
-SH_SCRIPTS="ui/api.cgi bin/emmc_life.sh bin/fix_syslog_sampling.sh"
+SH_SCRIPTS="ui/api.cgi bin/emmc_life.sh bin/fix_syslog_sampling.sh bin/satellite.sh bin/srm_package_source.sh"
 
 tmpdir=$(mktemp -d)
 pkgdir=$(mktemp -d)

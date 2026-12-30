@@ -30,6 +30,8 @@ chmod 555 "$BIN_DIR/fix_syslog_sampling.sh" 2>/dev/null
 log_message "Set permissions for fix_syslog_sampling.sh"
 chmod 555 "$BIN_DIR/emmc_life.sh" 2>/dev/null
 log_message "Set permissions for emmc_life.sh"
+chmod 555 "$BIN_DIR/satellite.sh" 2>/dev/null
+log_message "Set permissions for satellite.sh"
 
 # api.cgi may not run as root, and still needs to be able to log
 touch "$VAR_DIR/api.log" 2>/dev/null

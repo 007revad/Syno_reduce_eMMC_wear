@@ -26,6 +26,12 @@ if [ -x "$BIN_DIR/srm_package_source.sh" ]; then
     log_message "preuninst: srm_package_source.sh remove exit=$?: ${out}"
 fi
 
+# Restore any patched mesh satellites. One that is off keeps the patch.
+if [ -x "$BIN_DIR/satellite.sh" ]; then
+    out=$("$BIN_DIR/satellite.sh" restore all 2>&1)
+    log_message "preuninst: satellite.sh restore all exit=$?: ${out}"
+fi
+
 # Undo the change so uninstalling leaves SRM as it was. A failure here must
 # never block the uninstall itself.
 if [ -x "$FIX" ]; then
