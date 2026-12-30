@@ -5,9 +5,30 @@ PKG_NAME="eMMCfix"
 TARGET_DIR="/var/packages/${PKG_NAME}/target"
 VAR_DIR="/var/packages/${PKG_NAME}/etc"
 FIX="${TARGET_DIR}/bin/fix_syslog_sampling.sh"
+SOURCE="${TARGET_DIR}/bin/srm_package_source.sh"
+PID_FILE="/tmp/${PKG_NAME}_source_daemon.pid"
 
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$VAR_DIR/install.log" 2>/dev/null
+}
+
+# True if the pid in PID_FILE is still our daemon, not a reused pid
+daemon_running() {
+    [ -f "$PID_FILE" ] || return 1
+    pid=$(cat "$PID_FILE")
+    [ -n "$pid" ] && grep -q srm_package_source "/proc/$pid/cmdline" 2>/dev/null
+}
+
+start_daemon() {
+    [ -x "$SOURCE" ] || { log_message "start: $SOURCE missing or not executable"; return 0; }
+    daemon_running && return 0
+    "$SOURCE" daemon </dev/null >/dev/null 2>&1 &
+    echo $! > "$PID_FILE"
+}
+
+stop_daemon() {
+    daemon_running && kill "$pid" 2>/dev/null
+    rm -f "$PID_FILE"
 }
 
 case "$1" in
@@ -26,9 +47,13 @@ case "$1" in
             # Waits for Package Center to make /tmp/pkglist.tmp (never makes it itself)
             srm_screenshots_when_ready
         fi
+
+        # Keeps the package source, icons and screenshots in place
+        start_daemon
         exit 0
         ;;
     stop)
+        stop_daemon
         if [ -r "$(dirname "$0")/srm-screenshots" ]; then
             . "$(dirname "$0")/srm-screenshots"
             srm_screenshots_stop

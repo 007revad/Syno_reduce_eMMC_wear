@@ -71,6 +71,26 @@ json_reply() {
 
 log "Request: ACTION=${ACTION} METHOD=${REQUEST_METHOD} running as $(id -un 2>/dev/null) (uid=$(id -u))"
 
+# Only a signed-in SRM administrator may continue. Anything unexpected is refused.
+AUTH=/usr/syno/synoman/webman/modules/authenticate.cgi
+GROUP_FILE=/etc/group
+
+is_admin() {
+    U="$1" awk -F: '
+        $1 == "administrators" {
+            n = split($4, a, ",")
+            for (i = 1; i <= n; i++) if (a[i] == ENVIRON["U"]) found = 1
+        }
+        END { exit !found }' "$GROUP_FILE"
+}
+
+user=$("$AUTH" 2>/dev/null | head -n 1)
+if [ -z "$user" ] || ! is_admin "$user"; then
+    log "[ERROR] not authorised (user=[$user])"
+    printf '{"success":false,"message":"Not authorised"}\n'
+    exit 0
+fi
+
 case "$ACTION" in
 status)
     out=$(run_root "$EMMC" 2>&1)

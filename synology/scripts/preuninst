@@ -3,6 +3,7 @@
 
 PKG_NAME="eMMCfix"
 TARGET_DIR="/var/packages/${PKG_NAME}/target"
+BIN_DIR="${TARGET_DIR}/bin"
 VAR_DIR="/var/packages/${PKG_NAME}/etc"
 FIX="${TARGET_DIR}/bin/fix_syslog_sampling.sh"
 
@@ -17,6 +18,12 @@ log_message() {
 if [ "${SYNOPKG_PKG_STATUS:-}" = "UPGRADE" ]; then
     log_message "preuninst: upgrade in progress - syslog sampling fix left in place"
     exit 0
+fi
+
+# Remove the package source if no other 007revad package is using it
+if [ -x "$BIN_DIR/srm_package_source.sh" ]; then
+    out=$("$BIN_DIR/srm_package_source.sh" remove 2>&1)
+    log_message "preuninst: srm_package_source.sh remove exit=$?: ${out}"
 fi
 
 # Undo the change so uninstalling leaves SRM as it was. A failure here must

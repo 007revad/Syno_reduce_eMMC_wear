@@ -1,3 +1,8 @@
+v1.0.3
+- Added support for reducing eMMC wear on Synology satellites connected to the router.
+- Adds the 007revad package source to Package Center so it shows when an update is available and allows installing it.
+- Bug fix for package icons not showing in SRM's Package Center.
+
 v1.0.2
 - Bug fix for SRM's Package Center not showing the package's icons and screenshots after a reboot.
 

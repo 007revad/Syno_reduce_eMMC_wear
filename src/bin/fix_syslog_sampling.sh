@@ -1,4 +1,5 @@
 #!/bin/sh
+#------------------------------------------------------------------------------
 # Stops SRM's syslog-ng-service-status-sampling job from rewriting
 # /etc/synosyslog/for_upgrading.conf every 10 seconds when nothing changed.
 #
@@ -16,6 +17,9 @@
 # Do NOT use initctl stop/start for this: on that router it was followed by an
 # SRM sign-out and the loss of the user's desktop shortcuts.
 # If the restart fails, reboot=yes is reported until the router is rebooted.
+#
+# https://community.synology.com/enu/forum/2/post/270468
+#------------------------------------------------------------------------------
 
 JOB=/etc/init/syslog-ng-service-status-sampling.conf
 HERE=$(dirname "$0")
