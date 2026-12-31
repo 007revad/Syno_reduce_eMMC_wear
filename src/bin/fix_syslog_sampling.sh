@@ -6,7 +6,8 @@
 # Usage:  fix_syslog_sampling.sh fix | restore | status
 #   fix      (root) backs up the stock job file, then installs a version that
 #            only writes a value when it differs from the file
-#   restore  (root) puts the backup back
+#   restore  (root) puts the backup back. With no backup (the fix was applied
+#            before this script could save one) it writes the stock job itself
 #   status   prints key=value lines and changes nothing:
 #              patch=applied|stock|unknown|missing
 #              reboot=yes|no     yes if fix or restore changed the job file
@@ -53,6 +54,54 @@ apply_change() {
 need_root() {
     [ "$(id -u)" = "0" ] || { echo "Run as root." >&2; exit 1; }
     [ -f "$JOB" ] || { echo "$JOB not found." >&2; exit 1; }
+}
+
+# The stock job, for when there is no backup. Copied from an MR2200ac.
+write_stock() {
+    cat <<'STOCKEOF'
+author "System Application Team"
+description     "sampling service status of syslog-ng for upgrading to SRM 1.4"
+
+start on (stopped root-file-system) and (stopped hostname)
+
+respawn
+respawn limit unlimited
+
+console log
+
+script
+    SET=/usr/syno/bin/synosetkeyvalue
+    CONF="/etc/synosyslog/for_upgrading.conf"
+
+    while true; do
+        sleep 10
+
+        if [ -z "$(/usr/syno/sbin/synoservicecfg --show-config syslog-archive | grep 'run key is disable')" ]; then
+            $SET "$CONF" localarchive_enable 1
+        else
+            $SET "$CONF" localarchive_enable 0
+        fi
+
+        if [ -z "$(/usr/syno/sbin/synoservicecfg --show-config syslog-client | grep 'run key is disable')" ]; then
+            $SET "$CONF" client_enable 1
+        else
+            $SET "$CONF" client_enable 0
+        fi
+
+        if [ -z "$(/usr/syno/sbin/synoservicecfg --show-config syslog-bsd | grep 'run key is disable')" ]; then
+            $SET "$CONF" server_enable 1
+        else
+            $SET "$CONF" server_enable 0
+        fi
+
+        if [ -z "$(/usr/syno/sbin/synoservicecfg --show-config syslog-ietf | grep 'run key is disable')" ]; then
+            $SET "$CONF" server_ietf_enable 1
+        else
+            $SET "$CONF" server_ietf_enable 0
+        fi
+    done
+end script
+STOCKEOF
 }
 
 is_fixed() {
@@ -151,12 +200,23 @@ restore)
     if ! is_fixed; then
         echo "Not fixed, nothing to restore."; exit 0
     fi
-    [ -f "$BAK" ] || { echo "No backup at $BAK" >&2; exit 1; }
-    if cp -p "$BAK" "$JOB"; then
-        echo "Restored the stock job file."
-        apply_change
+    if [ -f "$BAK" ]; then
+        if cp -p "$BAK" "$JOB"; then
+            echo "Restored the stock job file."
+            apply_change
+        else
+            echo "Could not restore $JOB." >&2; exit 1
+        fi
     else
-        echo "Could not restore $JOB." >&2; exit 1
+        write_stock > "$JOB.new" || { rm -f "$JOB.new"; echo "Could not write $JOB.new." >&2; exit 1; }
+        chmod --reference="$JOB" "$JOB.new" 2>/dev/null || chmod 644 "$JOB.new"
+        if mv "$JOB.new" "$JOB"; then
+            echo "No backup found, so wrote the stock job file."
+            apply_change
+        else
+            rm -f "$JOB.new"
+            echo "Could not restore $JOB." >&2; exit 1
+        fi
     fi
     ;;
 *)

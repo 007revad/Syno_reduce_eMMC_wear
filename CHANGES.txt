@@ -3,6 +3,7 @@ v1.0.3
 - Adds the 007revad package source to Package Center so it shows when an update is available and allows installing it.
 - Security fix so only signed-in administrators can now use the package's web API.
 - Bug fix for package icons not showing in SRM's Package Center.
+- Bug fix for uninstall not restoring a router that was patched by hand before installing the package.
 
 v1.0.2
 - Bug fix for SRM's Package Center not showing the package's icons and screenshots after a reboot.
