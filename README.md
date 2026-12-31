@@ -23,13 +23,23 @@ It also shows eMMC life used and data written since the last boot.
 
 ### Screenshots
 
-<!--- <p align="center">Description of image 1 goes here</p> --->
+<p align="center">Router</p>
 <p align="center"><kbd><img src="/images/screenshot_1.png"></kbd></p>
 
 <br>
 
-<!--- <p align="center">Description of image 2 goes here</p> --->
+<p align="center">Router log</p>
 <p align="center"><kbd><img src="/images/screenshot_2.png"></kbd></p>
+
+<br>
+
+<p align="center">Satellite</p>
+<p align="center"><kbd><img src="/images/screenshot_3.png"></kbd></p>
+
+<br>
+
+<p align="center">Satellite log</p>
+<p align="center"><kbd><img src="/images/screenshot_4.png"></kbd></p>
 
 <br>
 
